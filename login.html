@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - JPM Grup</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .error-message {
+            background: rgba(255, 0, 0, 0.2);
+            border: 1px solid #ff0000;
+            color: #ff0000;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .success-message {
+            background: rgba(0, 255, 0, 0.2);
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .loading {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-box">
+            <h2>Login ke <span class="neon-text">JPM Grup</span></h2>
+            <div id="message"></div>
+            <form id="loginForm" onsubmit="return false;">
+                <div class="input-group">
+                    <input type="text" id="username" placeholder="Username atau Email" required>
+                </div>
+                <div class="input-group">
+                    <input type="password" id="password" placeholder="Password" required>
+                </div>
+                <button type="submit" class="btn-submit" id="loginBtn">Login</button>
+            </form>
+            <button onclick="loginWithGoogle()" class="btn-submit google-btn">
+                <i class="fab fa-google"></i> Login dengan Google
+            </button>
+            <p style="text-align: center; margin-top: 1rem;">
+                Belum punya akun? <a href="register.html" style="color: #00ff00;">Daftar disini</a>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Cek apakah sudah login
+        fetch('check-session.php')
+            .then(res => res.json())
+            .then(data => {
+                if (data.logged_in) {
+                    window.location.href = 'dashboard.html';
+                }
+            });
+        
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const messageDiv = document.getElementById('message');
+            const loginBtn = document.getElementById('loginBtn');
+            
+            if (!username || !password) {
+                messageDiv.innerHTML = '<div class="error-message">Username dan password harus diisi!</div>';
+                return;
+            }
+            
+            loginBtn.innerHTML = 'Memproses...';
+            loginBtn.classList.add('loading');
+            messageDiv.innerHTML = '';
+            
+            const formData = new FormData();
+            formData.append('action', 'login');
+            formData.append('username', username);
+            formData.append('password', password);
+            
+            try {
+                const response = await fetch('auth.php', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    messageDiv.innerHTML = '<div class="success-message">Login berhasil! Mengarahkan...</div>';
+                    setTimeout(() => {
+                        window.location.href = 'dashboard.html';
+                    }, 1000);
+                } else {
+                    messageDiv.innerHTML = '<div class="error-message">' + result.message + '</div>';
+                    loginBtn.innerHTML = 'Login';
+                    loginBtn.classList.remove('loading');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                messageDiv.innerHTML = '<div class="error-message">Terjadi kesalahan. Silakan coba lagi.</div>';
+                loginBtn.innerHTML = 'Login';
+                loginBtn.classList.remove('loading');
+            }
+        });
+        
+        function loginWithGoogle() {
+            alert('Fitur Google Login akan segera hadir!');
+            // Implement Google OAuth nanti
+            // window.location.href = 'google-login.php';
+        }
+    </script>
+</body>
+</html>

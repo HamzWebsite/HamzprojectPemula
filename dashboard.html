@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - JPM Grup</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <h2><span class="neon-text">JPM</span> Grup</h2>
+            </div>
+            <ul class="nav-links">
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="#qr">QR Code</a></li>
+                <li><a href="#push">Push Kontak</a></li>
+                <li><a href="#" id="logoutBtn">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="dashboard-container">
+        <div class="user-info">
+            <h2>Welcome, <span id="username">User</span></h2>
+            <p>Role: <span id="userRole" class="neon-text"></span></p>
+        </div>
+
+        <div id="qr" class="qr-section">
+            <h3>WhatsApp QR Code</h3>
+            <div class="qr-code">
+                <img id="qr-image" src="" alt="QR Code">
+            </div>
+            <div id="pairing-code" class="pairing-code"></div>
+            <button onclick="generateNewQR()" class="btn-primary">Generate New QR</button>
+        </div>
+
+        <div id="push" class="push-section">
+            <h3>Push Kontak WhatsApp</h3>
+            <div class="input-group">
+                <textarea id="contacts" placeholder="Masukkan nomor kontak (pisahkan dengan koma)&#10;Contoh: 628123456789, 628987654321" rows="3"></textarea>
+            </div>
+            <div class="input-group">
+                <textarea id="message" placeholder="Masukkan pesan yang akan dikirim" rows="5"></textarea>
+            </div>
+            <button onclick="sendPushMessages()" class="btn-primary">Kirim Pesan</button>
+            <div id="push-result"></div>
+        </div>
+
+        <div class="share-section">
+            <h3>Share Link + Teks</h3>
+            <div class="input-group">
+                <input type="text" id="share-link" placeholder="Masukkan link yang akan dishare">
+            </div>
+            <div class="input-group">
+                <textarea id="share-text" placeholder="Masukkan teks"></textarea>
+            </div>
+            <button onclick="shareToWhatsApp()" class="btn-primary">Share ke WhatsApp</button>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        
+        // Check session
+        fetch('get-session.php')
+            .then(res => res.json())
+            .then(data => {
+                if (!data.logged_in) {
+                    window.location.href = 'login.html';
+                } else {
+                    currentUser = data;
+                    document.getElementById('username').textContent = data.username;
+                    document.getElementById('userRole').textContent = data.role.toUpperCase();
+                    generateNewQR();
+                }
+            });
+        
+        function generateNewQR() {
+            fetch('qrcode-generator.php', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ user_id: currentUser.user_id })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('qr-image').src = data.qr_code;
+                    document.getElementById('pairing-code').innerHTML = `
+                        <strong>Pairing Code:</strong> ${data.pairing_code}
+                        <br><small>Gunakan kode ini untuk pairing WhatsApp Web</small>
+                        <br><a href="${data.wa_link}" target="_blank">Klik untuk membuka WhatsApp Web</a>
+                    `;
+                }
+            });
+        }
+        
+        function sendPushMessages() {
+            const contacts = document.getElementById('contacts').value.split(',').map(c => c.trim());
+            const message = document.getElementById('message').value;
+            
+            if (contacts.length === 0 || !message) {
+                alert('Mohon isi kontak dan pesan');
+                return;
+            }
+            
+            // Check user role for limit
+            let limit = currentUser.role === 'vip' ? Infinity : 50;
+            if (contacts.length > limit) {
+                alert(`Anda hanya bisa mengirim maksimal ${limit} kontak/hari`);
+                return;
+            }
+            
+            fetch('push-contacts.php', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    user_id: currentUser.user_id,
+                    contacts: contacts,
+                    message: message
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('push-result').innerHTML = `
+                    <div class="success-message">
+                        ✅ ${data.success} pesan berhasil dikirim<br>
+                        ❌ ${data.failed} pesan gagal
+                    </div>
+                `;
+            });
+        }
+        
+        function shareToWhatsApp() {
+            const link = document.getElementById('share-link').value;
+            const text = document.getElementById('share-text').value;
+            const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(text + ' ' + link)}`;
+            window.open(whatsappUrl, '_blank');
+        }
+        
+        document.getElementById('logoutBtn').addEventListener('click', function() {
+            fetch('logout.php')
+                .then(() => {
+                    window.location.href = 'login.html';
+                });
+        });
+    </script>
+</body>
+</html>

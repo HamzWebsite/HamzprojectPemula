@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - JPM Grup</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .error-message {
+            background: rgba(255, 0, 0, 0.2);
+            border: 1px solid #ff0000;
+            color: #ff0000;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .success-message {
+            background: rgba(0, 255, 0, 0.2);
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .loading {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-box">
+            <h2>Daftar <span class="neon-text">JPM Grup</span></h2>
+            <div id="message"></div>
+            <form id="registerForm" onsubmit="return false;">
+                <div class="input-group">
+                    <input type="text" id="username" placeholder="Username" required>
+                </div>
+                <div class="input-group">
+                    <input type="email" id="email" placeholder="Email" required>
+                </div>
+                <div class="input-group">
+                    <input type="password" id="password" placeholder="Password" required>
+                </div>
+                <div class="input-group">
+                    <input type="password" id="confirm_password" placeholder="Konfirmasi Password" required>
+                </div>
+                <button type="submit" class="btn-submit" id="registerBtn">Daftar</button>
+            </form>
+            <button onclick="registerWithGoogle()" class="btn-submit google-btn">
+                <i class="fab fa-google"></i> Daftar dengan Google
+            </button>
+            <p style="text-align: center; margin-top: 1rem;">
+                Sudah punya akun? <a href="login.html" style="color: #00ff00;">Login disini</a>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('registerForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            const confirm = document.getElementById('confirm_password').value;
+            const messageDiv = document.getElementById('message');
+            const registerBtn = document.getElementById('registerBtn');
+            
+            // Validasi input
+            if (!username || !email || !password || !confirm) {
+                messageDiv.innerHTML = '<div class="error-message">Semua field harus diisi!</div>';
+                return;
+            }
+            
+            if (username.length < 3) {
+                messageDiv.innerHTML = '<div class="error-message">Username minimal 3 karakter!</div>';
+                return;
+            }
+            
+            if (!email.includes('@') || !email.includes('.')) {
+                messageDiv.innerHTML = '<div class="error-message">Email tidak valid!</div>';
+                return;
+            }
+            
+            if (password.length < 6) {
+                messageDiv.innerHTML = '<div class="error-message">Password minimal 6 karakter!</div>';
+                return;
+            }
+            
+            if (password !== confirm) {
+                messageDiv.innerHTML = '<div class="error-message">Password tidak sama!</div>';
+                return;
+            }
+            
+            // Loading state
+            registerBtn.innerHTML = 'Mendaftarkan...';
+            registerBtn.classList.add('loading');
+            messageDiv.innerHTML = '';
+            
+            const formData = new FormData();
+            formData.append('action', 'register');
+            formData.append('username', username);
+            formData.append('email', email);
+            formData.append('password', password);
+            
+            try {
+                const response = await fetch('auth.php', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    messageDiv.innerHTML = '<div class="success-message">' + result.message + '</div>';
+                    setTimeout(() => {
+                        window.location.href = 'login.html';
+                    }, 2000);
+                } else {
+                    messageDiv.innerHTML = '<div class="error-message">' + result.message + '</div>';
+                    registerBtn.innerHTML = 'Daftar';
+                    registerBtn.classList.remove('loading');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                messageDiv.innerHTML = '<div class="error-message">Terjadi kesalahan. Silakan coba lagi.</div>';
+                registerBtn.innerHTML = 'Daftar';
+                registerBtn.classList.remove('loading');
+            }
+        });
+        
+        function registerWithGoogle() {
+            alert('Fitur Google Login akan segera hadir!');
+            // Redirect ke Google OAuth
+            // window.location.href = 'google-login.php';
+        }
+    </script>
+</body>
+</html>
